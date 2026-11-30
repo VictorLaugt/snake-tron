@@ -1,0 +1,9 @@
+14:56:51 | INFO     | WorkerProcess-0 | root | starting infinite loop 1
+14:56:51 | INFO     | WorkerProcess-0 | root | infinite loop 1: step=0
+14:56:51 | INFO     | WorkerProcess-0 | root | infinite loop 1: step=1
+14:56:52 | INFO     | MainProcess | root | infinite loop 0: step=1
+14:56:52 | INFO     | WorkerProcess-0 | root | infinite loop 1: step=2
+14:56:52 | INFO     | WorkerProcess-0 | root | infinite loop 1: step=3
+14:56:53 | INFO     | MainProcess | root | infinite loop 0: step=2
+14:56:53 | INFO     | WorkerProcess-0 | root | infinite loop 1: step=4
+14:56:53 | INFO     | WorkerProcess-0 | root | infinite loop 1: step=5

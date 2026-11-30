@@ -7,14 +7,13 @@ from typing import TYPE_CHECKING
 
 from snaketron.back.world import SnakeWorld
 from snaketron.back.world_factory import SnakeWorldFactory
-from snaketron.events.abstract_pipe import AbstractEventSender
+from snaketron.events.abstract_pipe import *
 from snaketron.events.back2front_protocol import *
 from snaketron.events.front2back_protocol import *
+from snaketron.logging_config import *
 
 if TYPE_CHECKING:
     from typing import Optional
-    from snaketron.events.abstract_pipe import AbstractEventReceiver
-    from snaketron.events.front2back_protocol import FrontendEvent
 
 __all__ = ['run_backend_process']
 
@@ -26,13 +25,11 @@ class TrackedBackendEventSender(AbstractEventSender[list[BackendEvent]]):
         self.event_sender = event_sender
 
     def send(self, events: list[BackendEvent]) -> None:
-        if len(events) > 0:
-            logger.info(f"sending events:\n" + "\n".join(f"  {e}" for e in events))
-        else:
-            logger.info("sending empty event list")
+        if logger.isEnabledFor(logging.INFO):
+            event_list_repr = "\n".join(f"  {e}" for e in events)
+            logger.info(f"\nsending events:\n{event_list_repr}\n")
 
         self.event_sender.send(events)
-
 
 class SnakeTronBackend:
     def __init__(
@@ -86,14 +83,15 @@ class SnakeTronBackend:
                 events = self._simulate()
                 time_step = self.time_step
 
-            self.event_sender.send(events)
+            if len(events) > 0:
+                self.event_sender.send(events)
             time.sleep(time_step)
 
     def event_receiver_loop(self):
         while True:
             event = self.event_receiver.recv()
             with self.simulation_lock:
-                logger.info(f"handling event: {event}")
+                logger.info("handling event: %s", event)
                 match event:
                     case SimulationSpeedUpdateRequest(time_step, pause):
                         self._update_simulation_speed(time_step, pause)
@@ -108,16 +106,22 @@ class SnakeTronBackend:
 
 
 def run_backend_process(
-    # configures the game world
+    # event communication between backend and frontend
+    time_step: float,
+    event_sender: AbstractEventSender[BackendEvent],
+    event_receiver: AbstractEventReceiver[FrontendEvent],
+
+    # game world parameters
     n_snakes: int,
     n_players: int,
     respawn_cooldown: int,
 
-    # configures the interface with the backend
-    time_step: float,
-    event_sender: AbstractEventSender[BackendEvent],
-    event_receiver: AbstractEventReceiver[FrontendEvent],
+    # backend logging
+    logging_config: Optional[LoggingConfig]=None
 ) -> None:
+    if logging_config is not None:
+        config_main_logger(logging_config)
+
     world = SnakeWorldFactory.build(n_snakes, n_players, respawn_cooldown)
     backend = SnakeTronBackend(world, time_step, event_sender, event_receiver)
     backend.run()

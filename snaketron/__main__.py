@@ -1,15 +1,15 @@
 #Pydroid should import kivy
 from __future__ import annotations
 
-from multiprocessing import Process
-from pathlib import Path
+import multiprocessing
+import pathlib
 import logging
-from logging_config import config_app_logger
 from typing import TYPE_CHECKING
 
 from snaketron.back.backend_process import run_backend_process
 from snaketron.events.multiprocessing_pipe import MultiprocessEventPipe
 from snaketron.front.app import SnakeTronFrontend
+from snaketron.logging_config import start_log_listener_thread, LoggingConfig
 
 if TYPE_CHECKING:
     from snaketron.events.back2front_protocol import BackendEvent
@@ -32,55 +32,67 @@ IDÉE DE GAMEPLAY:
  - Apparition aléatoire de zones carrées 3x3 qui forcent à changer de direction
 """
 
-
 def main():
-    app_dir = Path(__file__).resolve().parent
+    app_name = "snaketron"
+    app_dir = pathlib.Path(app_name)
 
-    config_app_logger(
-        name="snaketron",
-        level=logging.DEBUG,
-        log_directory=app_dir.joinpath("logs"),
+    # Configures inter-process communication
+    log_queue = multiprocessing.Queue()
+    back2front_event_pipe: MultiprocessEventPipe[list[BackendEvent]] = MultiprocessEventPipe()
+    front2back_event_pipe: MultiprocessEventPipe[FrontendEvent] = MultiprocessEventPipe()
+
+    # Listens to the logs of each process and handles them
+    start_log_listener_thread(
+        log_queue=log_queue,
+        log_level=logging.DEBUG,
+        log_dir=app_dir.joinpath("logs"),
         terminal_logging=True
     )
 
-    # dt = 1.0
-    # dt = 0.15
-    dt = 0.2
-    # dt = 0.25
-    # dt = 0.3
 
-    back2front_pipe: MultiprocessEventPipe[list[BackendEvent]] = MultiprocessEventPipe()  # Communicates events sent from backend to frontend
-    front2back_pipe: MultiprocessEventPipe[FrontendEvent] = MultiprocessEventPipe()  # Communicates events sent from frontend to backend
+    # Prepares the app frontend to run in the MainProcess
+    frontend = SnakeTronFrontend(
+        event_receiver=back2front_event_pipe.get_receiver(),
+        event_sender=front2back_event_pipe.get_sender(),
 
-    backend_process = Process(
+        # FIXME: A partir d'un certain time_step, l'affichage initial de l'arène dans le frontend est extremement zoomé
+        # time_step=0.15,
+        time_step=0.2,
+        # time_step=0.25,
+        # time_step=0.3,
+        # time_step=1.0,
+
+        ai_explanations=False,
+        layout_dir=app_dir.joinpath('front', 'kivy_layout', 'mobile'),
+        color_file=app_dir.joinpath('front', 'color_scheme', 'dark.json'),
+        input_sensitivity=1/100,
+
+        logging_config=LoggingConfig(app_name, log_queue, logging.INFO)
+    )
+
+    # Prepares the app backend to run in the BackendProcess
+    backend_process = multiprocessing.Process(
         name="BackendProcess",
         kwargs=dict(
+            # REFACTOR: remove arg `time_step`: the frontend should send a
+            # SimulationSpeedUpdateRequest event in order to set the initial
+            # time_step. The event shoud be sent only when the frontend is ready
+            # for display
+            time_step=frontend.time_step,
+            event_sender=back2front_event_pipe.get_sender(),
+            event_receiver=front2back_event_pipe.get_receiver(),
+
             n_snakes=4,
             n_players=1,
             respawn_cooldown=15,
 
-            # REFACTOR: remove arg `time_step`: the frontend should send a SimulationSpeedUpdateRequest
-            # event in order to set the initial time_step. The event shoud be sent only when the frontend
-            # is ready for display
-            time_step=dt,
-            event_sender=back2front_pipe.get_sender(),
-            event_receiver=front2back_pipe.get_receiver(),
+            logging_config=LoggingConfig(app_name, log_queue, logging.INFO)
         ),
         target=run_backend_process,
         daemon=True
     )
 
-    frontend = SnakeTronFrontend(
-        event_receiver=back2front_pipe.get_receiver(),
-        event_sender=front2back_pipe.get_sender(),
-
-        time_step=dt,  # FIXME: A partir d'un certain time_step, l'affichage initial de l'arène dans le frontend est extremement zoomé
-        ai_explanations=False,
-        layout_dir=app_dir.joinpath('front', 'kivy_layout', 'mobile'),
-        color_file=app_dir.joinpath('front', 'color_scheme', 'dark.json'),
-        input_sensitivity=1/100
-    )
-
+    # Runs the app
     backend_process.start()
     try:
         frontend.run()

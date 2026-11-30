@@ -17,12 +17,15 @@ from snaketron.front.controls import *
 from snaketron.front.score_board import *
 from snaketron.front.window import SnakeTronWindow
 from snaketron.front.world_display import *
+from snaketron.logging_config import config_main_logger
 
 if TYPE_CHECKING:
+    from typing import Optional
     from pathlib import Path
 
     from snaketron.events.abstract_pipe import AbstractEventReceiver
     from snaketron.events.back2front_protocol import BackendEvent
+    from snaketron.logging_config import LoggingConfig
 
 __all__ = ['SnakeTronFrontend']
 
@@ -34,25 +37,35 @@ class TrackedFrontendEventSender(AbstractEventSender[FrontendEvent]):
         self.event_sender = event_sender
 
     def send(self, event: FrontendEvent) -> None:
-        logger.info(f"sending event: {event}")
+        logger.info("sending event: %s", event)
         self.event_sender.send(event)
 
 
 class SnakeTronFrontend(App):
     def __init__(
         self,
+
+        # event communication between backend and frontend
         event_receiver: AbstractEventReceiver[list[BackendEvent]],
         event_sender: AbstractEventSender[FrontendEvent],
+
+        # frontend parameters
         time_step: float,
         ai_explanations: bool,
         layout_dir: Path,
         color_file: Path,
         input_sensitivity: float,
-        **kwargs
+
+        # frontend logging
+        logging_config: Optional[LoggingConfig]=None
     ) -> None:
-        super().__init__(**kwargs)
+        super().__init__()
+        if logging_config is not None:
+            config_main_logger(logging_config)
+
         self.event_receiver = event_receiver
         self.event_sender = TrackedFrontendEventSender(event_sender)
+
         self.time_step = time_step
         self.ai_explanations = ai_explanations
         self.layout_dir = layout_dir
@@ -97,5 +110,5 @@ class SnakeTronFrontend(App):
     @mainthread
     def process_backend_events(self, events: list[BackendEvent]) -> None:
         for e in events:
-            logger.info(f"handling event: {e}")
+            logger.info("handling event: %s", e)
             self.main_window.process_backend_event(e)

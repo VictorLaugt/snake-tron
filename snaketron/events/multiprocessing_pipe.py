@@ -1,13 +1,8 @@
 from __future__ import annotations
 
 from multiprocessing import Queue
-from queue import Empty
-from typing import TYPE_CHECKING
 
 from snaketron.events.abstract_pipe import AbstractEventPipe, AbstractEventReceiver, AbstractEventSender
-
-if TYPE_CHECKING:
-    from typing import Iterator
 
 __all__ = ['MultiprocessEventPipe', 'MultiprocessEventSender', 'MultiprocessEventReceiver']
 

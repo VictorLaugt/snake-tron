@@ -95,7 +95,7 @@ class SnakeWorld(AbstractGridGraph):
                     grid_repr_builder[y][x] = f" {self.obstacle_count[x, y]:03d} "
                 if (x, y) in self.food_pos:
                     grid_repr_builder[y][x] = "  *  "
-        grid_repr = '\n'.join(''.join(row) for row in grid_repr_builder) + '\n'
+        grid_repr = '\n'.join(''.join(row) for row in grid_repr_builder)
         return (
             f"alive agents: {self.alive_agents}\n"
             f"dead agents:  {self.dead_agents}\n"
@@ -257,7 +257,7 @@ class SnakeWorld(AbstractGridGraph):
         return self.obstacle_count[p]
 
     def get_neighbor(self, p: Position, d: Direction) -> Position:
-        return (p[0] + d[0]) % self.width, (p[1] + d[1]) % self.height
+        return int((p[0] + d[0]) % self.width), int((p[1] + d[1]) % self.height)
 
     def get_neighbor_and_wrap(self, p: Position, d: Direction) -> tuple[Position, tuple[int, int]]:
         wrap_x, neighbor_x = divmod(p[0] + d[0], self.width)
@@ -365,8 +365,7 @@ class SnakeWorld(AbstractGridGraph):
         self._send_agent_movement_events()  # --> SnakeMovement
         self._spawn_missing_food()          # --> FoodCreated
         self._respawn_dead_agent()          # --> SnakeSpawn
-
-        logger.debug(f"simulated a step:\n{self}")
+        logger.debug("\nsimulated a step:\n%s\n", self)
 
     def flush_state_updates(self) -> list[BackendEvent]:
         """Returns the sequence of events which occured in the world during the
