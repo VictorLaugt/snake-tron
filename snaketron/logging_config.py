@@ -82,7 +82,7 @@ def build_file_handler(log_dir: Path, header_fmt: str, **formatter_kwargs) -> lo
     log_dir.mkdir(parents=True, exist_ok=True)
     h = logging.handlers.RotatingFileHandler(
         log_dir.joinpath("logfile.log"),
-        maxBytes=5 * 1024 * 1024,
+        maxBytes=500*1024, # 500 Kio
         backupCount=5,
         encoding="utf-8"
     )
