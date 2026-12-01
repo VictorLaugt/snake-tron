@@ -48,7 +48,7 @@ def main():
         terminal_logging=True
     )
     log_listener_thread.start()
-    log_level = logging.WARNING
+    log_level = logging.INFO
 
     # Prepares the app frontend to run in the MainProcess
     frontend = SnakeTronFrontend(

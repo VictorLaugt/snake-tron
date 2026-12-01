@@ -1,3 +1,26 @@
+# classic installation : pip install .
+# development installation : pip install -e ".[dev]"
+
+[project]
+name = "SnakeTron"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = ["numpy", "scipy", "Kivy", "colorama"]
+
+[project.optional-dependencies]
+dev = ["ipython"]
+
+[project.scripts]
+snaketron = "snaketron.__main__:main"
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["snaketron", "snaketron*"]
+
 [tool.isort]
 known_first_party = ["snaketron"]
 line_length = 120

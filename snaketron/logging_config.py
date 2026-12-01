@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import logging
 import logging.handlers
 import colorama
@@ -68,6 +69,7 @@ def build_log_listener_thread(
 
     handlers: list[logging.Handler] = []
     if log_dir is not None:
+        print(f"Logs will be written in : {log_dir.resolve()}", flush=True, file=sys.stderr)
         handlers.append(build_file_handler(log_dir, header_fmt, **kwargs))
     if terminal_logging:
         handlers.append(build_terminal_handler(header_fmt, **kwargs))

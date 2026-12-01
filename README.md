@@ -213,28 +213,23 @@ Instead, the game tracks the currently occupied positions and computes a **Voron
 
 ## 🚀 Getting started
 
-### Requirements
+### Install and run the game
 
-The project currently targets **Python 3.11** and uses:
-
-* [Kivy](https://kivy.org/)
-* [NumPy](https://numpy.org/)
-* [SciPy](https://scipy.org/) (SciPy dependency is to be removed in the future)
-
-The exact dependency versions are pinned in `requirements.txt`.
-
-### Install dependencies
+Classic installation:
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install .
 ```
 
-### Run the game
+Editable development installation:
+```bash
+python -m pip install -e ".[dev]"
+```
 
-From the `snaketron` directory:
+Once installed, the game can be simply run using the following commmand :
 
 ```bash
-python __main__.py
+snaketron
 ```
 
 ---
