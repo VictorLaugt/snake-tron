@@ -6,6 +6,16 @@ import pathlib
 import logging
 from typing import TYPE_CHECKING
 
+# enables __main__.py to be executed as a script if SnakeTron is not installed
+if __name__ == "__main__":
+    from importlib.metadata import PackageNotFoundError, distribution
+    try:
+        distribution("SnakeTron")
+    except PackageNotFoundError:
+        import sys
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+        print(f"SnakeTron installation not found, running entry point as a script: {__file__}", flush=True, file=sys.stderr)
+
 from snaketron.back.backend_process import run_backend_process
 from snaketron.events.multiprocessing_pipe import MultiprocessEventPipe
 from snaketron.front.app import SnakeTronFrontend
@@ -34,7 +44,8 @@ IDÉE DE GAMEPLAY:
 
 def main():
     app_name = "snaketron"
-    app_dir = pathlib.Path(app_name)
+    app_dir = pathlib.Path(__file__).resolve().parent
+    assert app_dir.name == app_name
 
     # Configures inter-process communication
     log_queue = multiprocessing.Queue()

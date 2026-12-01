@@ -5,8 +5,8 @@ __pycache__
 .kivy
 
 # pip installation
-*.egg-info
-/build
+/*.egg-info/
+/build/
 
 # makefile
 .imagebuilt
