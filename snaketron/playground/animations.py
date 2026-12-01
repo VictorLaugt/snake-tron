@@ -163,8 +163,6 @@ class MinimalistWorldDisplay(FloatLayout):
             if agent_id == self.player.get_id():
                 self.player_draw_updater.update_draw(event)
 
-        print(f"\nDEBUG:\n{self.world}")
-
 
 class ArenaDrawer:
     def __init__(

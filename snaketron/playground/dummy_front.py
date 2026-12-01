@@ -58,7 +58,6 @@ class DummySnakeTronFrontend(App):
     def event_receiver_loop(self):
         while True:
             for event in self.event_receiver.recv():
-                print(f"frontend handling event {event}")
                 self.process_backend_event(event)
 
     @mainthread

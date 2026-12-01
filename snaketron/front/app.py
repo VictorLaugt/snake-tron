@@ -13,11 +13,8 @@ from kivy.utils import platform
 
 from snaketron.events.abstract_pipe import AbstractEventSender
 from snaketron.events.front2back_protocol import FrontendEvent
-from snaketron.front.controls import *
-from snaketron.front.score_board import *
 from snaketron.front.window import SnakeTronWindow
-from snaketron.front.world_display import *
-from snaketron.logging_config import config_main_logger
+from snaketron.logging_config import *
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -32,7 +29,7 @@ __all__ = ['SnakeTronFrontend']
 logger = logging.getLogger(__name__)
 
 
-class TrackedFrontendEventSender(AbstractEventSender[FrontendEvent]):
+class LoggedFrontendEventSender(AbstractEventSender[FrontendEvent]):
     def __init__(self, event_sender: AbstractEventSender[FrontendEvent]) -> None:
         self.event_sender = event_sender
 
@@ -42,6 +39,7 @@ class TrackedFrontendEventSender(AbstractEventSender[FrontendEvent]):
 
 
 class SnakeTronFrontend(App):
+    @log_exception(logger, logging.CRITICAL)
     def __init__(
         self,
 
@@ -64,7 +62,7 @@ class SnakeTronFrontend(App):
             config_main_logger(logging_config)
 
         self.event_receiver = event_receiver
-        self.event_sender = TrackedFrontendEventSender(event_sender)
+        self.event_sender = LoggedFrontendEventSender(event_sender)
 
         self.time_step = time_step
         self.ai_explanations = ai_explanations
@@ -73,7 +71,11 @@ class SnakeTronFrontend(App):
         self.input_sensitivity = input_sensitivity
 
         self.main_window: SnakeTronWindow = None
-        self.event_receiver_thread = Thread(target=self.event_receiver_loop, daemon=True)
+        self.event_receiver_thread = Thread(
+            name="EventReceiverThread",
+            target=self.event_receiver_loop,
+            daemon=True
+        )
 
     def build(self) -> SnakeTronWindow:
         for layout_file in self.layout_dir.rglob('*.kv'):
@@ -98,9 +100,14 @@ class SnakeTronFrontend(App):
             colors,
             self.input_sensitivity
         )
-        self.event_receiver_thread.start()
         return self.main_window
 
+    @log_exception(logger, logging.CRITICAL)
+    def run(self) -> None:
+        self.event_receiver_thread.start()
+        super().run()
+
+    @log_exception(logger, logging.CRITICAL)
     def event_receiver_loop(self) -> None:
         while True:
             logger.info("waiting for events ...")

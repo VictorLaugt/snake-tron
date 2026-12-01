@@ -20,7 +20,7 @@ __all__ = ['run_backend_process']
 logger = logging.getLogger(__name__)
 
 
-class TrackedBackendEventSender(AbstractEventSender[list[BackendEvent]]):
+class LoggedBackendEventSender(AbstractEventSender[list[BackendEvent]]):
     def __init__(self, event_sender: AbstractEventSender[list[BackendEvent]]) -> None:
         self.event_sender = event_sender
 
@@ -41,12 +41,16 @@ class SnakeTronBackend:
     ) -> None:
         self.world = world
         self.time_step = time_step
-        self.event_sender = TrackedBackendEventSender(event_sender)
+        self.event_sender = LoggedBackendEventSender(event_sender)
         self.event_receiver = event_receiver
 
         self.is_running = threading.Event()
         self.simulation_lock = threading.Lock()
-        self.event_receiver_thread = threading.Thread(target=self.event_receiver_loop, daemon=True)
+        self.event_receiver_thread = threading.Thread(
+            name="EventReceiverThread",
+            target=self.event_receiver_loop,
+            daemon=True
+        )
 
         self.inspected_ai_snakes: list[int] = []
 
@@ -87,6 +91,7 @@ class SnakeTronBackend:
                 self.event_sender.send(events)
             time.sleep(time_step)
 
+    @log_exception(logger, logging.CRITICAL)
     def event_receiver_loop(self):
         while True:
             event = self.event_receiver.recv()
@@ -105,6 +110,7 @@ class SnakeTronBackend:
                         self.world.add_player_dir_request(snake_id, dir_request)
 
 
+@log_exception(logger, logging.CRITICAL)
 def run_backend_process(
     # event communication between backend and frontend
     time_step: float,

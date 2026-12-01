@@ -166,8 +166,6 @@ class MinimalistWorldDisplay(FloatLayout):
             event = self.agents_events.pop(agent.get_id(), None)
             self.snake_drawer.update_draw(event) # should select the correct snake_drawer
 
-        print(f"\nDEBUG:\n{self.world}")
-
     def redraw(self) -> None:
         self.draw_arena()
         self.food_drawer.reset()

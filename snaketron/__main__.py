@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from snaketron.back.backend_process import run_backend_process
 from snaketron.events.multiprocessing_pipe import MultiprocessEventPipe
 from snaketron.front.app import SnakeTronFrontend
-from snaketron.logging_config import start_log_listener_thread, LoggingConfig
+from snaketron.logging_config import build_log_listener_thread, LoggingConfig
 
 if TYPE_CHECKING:
     from snaketron.events.back2front_protocol import BackendEvent
@@ -42,13 +42,13 @@ def main():
     front2back_event_pipe: MultiprocessEventPipe[FrontendEvent] = MultiprocessEventPipe()
 
     # Listens to the logs of each process and handles them
-    start_log_listener_thread(
+    log_listener_thread = build_log_listener_thread(
         log_queue=log_queue,
-        log_level=logging.DEBUG,
         log_dir=app_dir.joinpath("logs"),
         terminal_logging=True
     )
-
+    log_listener_thread.start()
+    log_level = logging.WARNING
 
     # Prepares the app frontend to run in the MainProcess
     frontend = SnakeTronFrontend(
@@ -67,7 +67,7 @@ def main():
         color_file=app_dir.joinpath('front', 'color_scheme', 'dark.json'),
         input_sensitivity=1/100,
 
-        logging_config=LoggingConfig(app_name, log_queue, logging.INFO)
+        logging_config=LoggingConfig(app_name, log_queue, log_level)
     )
 
     # Prepares the app backend to run in the BackendProcess
@@ -86,7 +86,7 @@ def main():
             n_players=1,
             respawn_cooldown=15,
 
-            logging_config=LoggingConfig(app_name, log_queue, logging.INFO)
+            logging_config=LoggingConfig(app_name, log_queue, log_level)
         ),
         target=run_backend_process,
         daemon=True
@@ -98,6 +98,7 @@ def main():
         frontend.run()
     finally:
         backend_process.kill()
+        log_listener_thread.stop()
 
 
 if __name__ == "__main__":
