@@ -161,6 +161,7 @@ class SnakeTronWindow(BoxLayout):
                 world_display.snake_spawn(self.time_step, event)
             case SnakeDie(snake_id):
                 world_display.snake_die(self.time_step, event)
+                self.player_controller_manager.update_real_direction(snake_id, None)
 
             case SnakeMovement(snake_id, SnakeMovementType.TELEPORT, _, new_dir, _):
                 raise BackEventHandleNotImplemented(event)  # NotImplemented

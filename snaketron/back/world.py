@@ -239,7 +239,7 @@ class SnakeWorld(AbstractGridGraph):
         self.state_updates.append(SnakeSpawn(agent.get_id(), spawn_pos))
 
     def _send_agent_movement_events(self) -> None:
-        for agent in chain(self.deaths, self.alive_agents):
+        for agent in self.alive_agents:
             self.state_updates.append(copy_movement_event(self.agent_movement_events[agent.get_id()]))
 
 
