@@ -4,9 +4,10 @@ __pycache__
 # frontend configuration
 .kivy
 
-# pip installation
+# package manager
 /*.egg-info/
 /build/
+uv.lock
 
 # makefile
 .imagebuilt
