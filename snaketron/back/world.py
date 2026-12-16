@@ -239,7 +239,7 @@ class SnakeWorld(AbstractGridGraph):
         self.state_updates.append(SnakeSpawn(agent.get_id(), spawn_pos))
 
     def _send_agent_movement_events(self) -> None:
-        for agent in chain(self.deaths, self.alive_agents):
+        for agent in self.alive_agents:
             self.state_updates.append(copy_movement_event(self.agent_movement_events[agent.get_id()]))
 
 
@@ -358,13 +358,13 @@ class SnakeWorld(AbstractGridGraph):
     # ---- public event interface
     def simulate(self) -> None:
         """Evolves the world from one simulation step."""
-        self._move_agents()
-        self._grow_agents()                 # --> FoodConsumed
-        self._resolve_self_collisions()
-        self._resolve_cross_collisions()    # --> SnakeDie
-        self._send_agent_movement_events()  # --> SnakeMovement
-        self._spawn_missing_food()          # --> FoodCreated
-        self._respawn_dead_agent()          # --> SnakeSpawn
+        self._move_agents()                 # prepares SnakeMovement
+        self._grow_agents()                 # prepares SnakeMovement; sends FoodConsumed
+        self._resolve_self_collisions()     # prepares SnakeMovement
+        self._send_agent_movement_events()  # sends SnakeMovement
+        self._resolve_cross_collisions()    # sends SnakeDie
+        self._spawn_missing_food()          # sends FoodCreated
+        self._respawn_dead_agent()          # sends SnakeSpawn
         logger.debug("\nsimulated a step:\n%s\n", self)
 
     def flush_state_updates(self) -> list[BackendEvent]:

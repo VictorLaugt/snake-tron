@@ -5,6 +5,7 @@ import logging
 import time
 from typing import TYPE_CHECKING
 
+from snaketron.back.event_consistency_checker import EventConsistencyChecker
 from snaketron.back.world import SnakeWorld
 from snaketron.back.world_factory import SnakeWorldFactory
 from snaketron.events.abstract_pipe import *
@@ -23,6 +24,7 @@ logger = logging.getLogger(__name__)
 class LoggedBackendEventSender(AbstractEventSender[list[BackendEvent]]):
     def __init__(self, event_sender: AbstractEventSender[list[BackendEvent]]) -> None:
         self.event_sender = event_sender
+        self.event_consistency_checker = EventConsistencyChecker()
 
     def send(self, events: list[BackendEvent]) -> None:
         if logger.isEnabledFor(logging.INFO):
@@ -30,6 +32,7 @@ class LoggedBackendEventSender(AbstractEventSender[list[BackendEvent]]):
             logger.info(f"\nsending events:\n{event_list_repr}\n")
 
         self.event_sender.send(events)
+        self.event_consistency_checker.check_event_seq(events)
 
 class SnakeTronBackend:
     def __init__(
