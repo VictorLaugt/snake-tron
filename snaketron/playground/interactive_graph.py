@@ -6,11 +6,12 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from snaketron.back.a_star import shortest_path
+# from snaketron.back.a_star import shortest_path
+from snaketron.back.a_star_with_heapq import shortest_path
+
 from snaketron.back.grid_graph import EuclidianDistanceHeuristic
 from snaketron.back.voronoi import furthest_voronoi_vertex
 from snaketron.back.world import SnakeWorld
-from snaketron.events.abstract_pipe import EventPipe
 
 if TYPE_CHECKING:
     from typing import Optional, TypeAlias
@@ -280,8 +281,7 @@ class VoronoiInteractiveTester(InteractiveGrid):
 
 
 if __name__ == '__main__':
-    back2front_pipe = EventPipe()
-    world = SnakeWorld(width=20, height=20, n_food=0, event_sender=back2front_pipe.get_sender())
+    world = SnakeWorld(width=20, height=20, n_food=0)
 
     app = AStarInteractiveTester(
         world,
